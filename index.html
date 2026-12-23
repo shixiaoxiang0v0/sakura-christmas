@@ -5,7 +5,7 @@
 <title>樱雪之夜 · Merry Christmas</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0c22;color:#ffebfe;overflow:hidden;user-select:none;font-family:"Songti SC",SimSun,serif}
+body{margin:0;background:#040814;color:#ffebfe;overflow:hidden;user-select:none;font-family:"Songti SC",SimSun,serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 header,button,nav{display:flex;align-items:center}
@@ -18,13 +18,20 @@ header{justify-content:flex-end;opacity:.17;transition:opacity .6s}
 header:hover,header:focus-within,body.active header{opacity:.93}
 button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
+#scene{inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+#outer{pointer-events:none}
 </style>
-<canvas aria-label="细雪飘落，星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
+<canvas id="outer" aria-hidden="true"></canvas>
+<canvas id="scene" aria-label="细雪飘落，星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
 <header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放《平安夜》" title="播放《平安夜》" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),bg=document.createElement('canvas')
-let c=ctx,W,H,D,S,Y,X,seed=989
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),bg=document.createElement('canvas')
+// Use the desktop coordinate system for all scene geometry and particle sampling.
+const W=1920,H=1080,X=W/2,S=H*.685,Y=H*.119
+const outer=document.querySelector('#outer'),night=outer.getContext('2d')
+canvas.width=bg.width=W;canvas.height=bg.height=H
+let c=ctx,seed=989,zoom=1
 const rand=()=> (seed=seed*16807%2147483647)/2147483647, tau=Math.PI*2,{sin,cos}=Math
 function dot(x,y,r,f){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
 function poly(f,...p){c.fillStyle=f;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
@@ -46,7 +53,7 @@ const flowers=Array.from({length:36},(_,i)=>sprite(()=>{
 const lamp=sprite(()=>{glow(0,0,48,'#ffaada55');glow(0,0,24,'#ff9bd6aa');dot(0,0,9,'#ffefff')})
 function stamp(a,x,y,d){c.drawImage(a,x-d/2,y-d/2,d,d)}
 function sky(){
- seed=368;c=bg.getContext('2d');c.setTransform(D,0,0,D,0,0)
+ seed=368;c=bg.getContext('2d');c.setTransform(1,0,0,1,0,0)
  c.fillStyle='#040814';c.fillRect(0,0,W,H)
  glow(X,H*.45,H*.76,'#233f7852')
  glow(X,H*.55,S*.56,'#6687dd24')
@@ -64,21 +71,12 @@ const charms=[],spray=[]
 const layers=8, bins=2048, bands=[]
 const micro=document.createElement('canvas')
 const pixels=micro.getContext('2d',{alpha:false})
-let data,rgba,flux,scaleX,scaleY,offsetX,offsetY,exposure
-function sizeParticles(){
- // Draw at device resolution, aligned to whole pixels. Bound the working set on large screens.
- const factor=Math.min(1,Math.sqrt(2200000/(1.36*S*(H*.795-Y)*1.12*D*D)))
- scaleX=S*D*factor/500;scaleY=(H*.795-Y)*D*factor/500
- offsetX=Math.ceil(340*scaleX);offsetY=Math.ceil(18*scaleY)
- const w=2*offsetX,h=offsetY+Math.ceil(550*scaleY)
- if(w!==micro.width||h!==micro.height||!data){
- micro.width=w;micro.height=h
- data=pixels.createImageData(w,h)
- rgba=new Uint32Array(data.data.buffer)
- flux=new Float32Array(rgba.length)
- }
- exposure=Math.max(.54,Math.min(2.5,scaleX*scaleY/2.56))
-}
+const scaleX=S/500,scaleY=(H*.795-Y)/500
+const offsetX=Math.ceil(340*scaleX),offsetY=Math.ceil(18*scaleY)
+micro.width=2*offsetX;micro.height=offsetY+Math.ceil(550*scaleY)
+const data=pixels.createImageData(micro.width,micro.height)
+const rgba=new Uint32Array(data.data.buffer),flux=new Float32Array(rgba.length)
+const exposure=scaleX*scaleY/2.56
 const palettes=Array.from({length:33},(_,k)=>{
  let mix=k/32,table=new Uint32Array(1024)
  for(let i=0;i<1024;i++){
@@ -165,9 +163,8 @@ function stardust(t,edge,front){
  }
  pixels.putImageData(data,0,0)
  c.save();c.globalAlpha=1
- c.setTransform(1,0,0,1,Math.round(X*D),Math.round(Y*D))
- const ratio=Math.max(1,S*D/(500*scaleX))
- c.drawImage(micro,-offsetX*ratio,-offsetY*ratio,micro.width*ratio,micro.height*ratio)
+ c.setTransform(1,0,0,1,Math.round(X),Math.round(Y))
+ c.drawImage(micro,-offsetX,-offsetY)
  c.restore()
  for(let k=0;k<sparks.length;k+=5){
  let x=sparks[k],y=sparks[k+1],f=sparks[k+3],q=sparks[k+4]
@@ -217,7 +214,7 @@ function wave(t,amount){
  for(let i=2;i<56;i++)peak=Math.max(peak,spectrum[i])
  energy+=(peak/255-energy)*.32
  }else energy*=.92
- let radius=Math.min(W*.455,S*1.03)
+ let radius=S*1.03
  c.save();c.translate(X,H*.839);c.scale(radius/376,S/500)
  c.globalCompositeOperation='lighter'
  c.globalAlpha=amount*.5
@@ -295,7 +292,7 @@ function shimmer(t,age){
  let width=S*1.35,line=H*.827
  let rw=reflection.width
  mirror.clearRect(0,0,rw,186)
- mirror.drawImage(canvas,(X-width/2)*D,(line-H*.25)*D,width*D,H*.25*D,0,0,rw,186)
+ mirror.drawImage(canvas,X-width/2,line-H*.25,width,H*.25,0,0,rw,186)
  c.save();c.globalCompositeOperation='lighter'
  for(let j=0;j<68;j++){
  let f=j/68,dx=(sin(j*3+t*1.6)+cos(j*1.2-t*2))*S*(.009+.022*f)
@@ -325,7 +322,7 @@ function comet(h,turn,gold,fade=1){
  c.restore()
 }
 function tree(t){
- let age=t-start
+ let age=t
  let cycle=Math.max(0,age-20.15)%24
  let edge=1-clamp((age-6.75)/9.32)
  let front=Math.max(0,Math.min(1.27,(cycle-2.55)/1.99,(16-cycle)/2.4))
@@ -387,21 +384,23 @@ function snowfall(t,near){
  c.globalAlpha=(.26+.49*d)*(.85+.15*sin(t+p.phase))
  if(p.crystal){
  c.save();c.translate(x,y);c.rotate(p.phase+t*(.4-p.x*.8))
- stamp(ornaments[2],0,0,(W<600?14:18)*(d+.29));c.restore()
+ stamp(ornaments[2],0,0,18*(d+.29));c.restore()
  }else if(d>.91)stamp(frost,x,y,13+5*d)
  else dot(x,y,.48+1.24*d*d,'#eff8ff')
  }
  c.globalAlpha=1
 }
-let angle=-2.83,last=0,drag=null
+let angle=-2.83,last=-1,drag=null,offset=0
 function frame(ms){
  requestAnimationFrame(frame)
- let t=ms/1000,dt=Math.min(.05,t-last)
- if(dt<.015)return
- last=t
- start??=t
- if(!drag)angle+=dt*.27
- c.drawImage(bg,0,0,W,H)
+ const now=ms/1000
+ if(now-last<.015)return
+ last=now
+ start??=now
+ const t=now-start
+ if(!drag)angle=offset-2.83+t*.27
+ drawOuter(t)
+ c.drawImage(bg,0,0)
  snowfall(t,false)
  tree(t)
  snowfall(t,true)
@@ -415,12 +414,39 @@ function frame(ms){
  }
  c.globalAlpha=1
 }
-function resize(){
- W=innerWidth;H=innerHeight;D=Math.min(3,devicePixelRatio||1,Math.sqrt(4200000/(W*H)))
- X=W/2;S=Math.min(H*.685,W*.735);Y=H*(W/H<.8?.16:.119)
- canvas.width=bg.width=Math.round(W*D);canvas.height=bg.height=Math.round(H*D);reflection.width=Math.min(1600,Math.ceil(S*1.35*D));c.scale(D,D);sizeParticles();sky()
+// Extend only the night sky beyond the fixed animation frame.
+function drawOuter(t){
+ if(outer.hidden)return
+ c=night
+ const w=outer.width,h=outer.height
+ c.clearRect(0,0,w,h)
+ for(let p of snow){
+  let x=p.x*w+8*sin(t*.48+p.phase),y=(p.y+t*(.008+.012*p.depth))%1*h
+  c.globalAlpha=.22+.44*p.depth
+  if(p.crystal)stamp(ornaments[2],x,y,9*p.depth)
+  else dot(x,y,.36+.64*p.depth*p.depth,'#eff8ff')
+ }
+ c=ctx
 }
-document.querySelector('#again').onclick=()=>{start=last;angle=-2.83}
+function resize(){
+ // Keep the full 2.06 S dust ring visible, trimming only empty lateral margins.
+ zoom=Math.min(innerWidth/1536,innerHeight/H)
+ canvas.style.width=W*zoom+'px'
+ canvas.style.height=H*zoom+'px'
+ const tall=H*zoom<innerHeight-.1,wide=W*zoom<innerWidth-.1
+ outer.hidden=!tall&&!wide
+ const fade=tall?'to bottom':'to right'
+ const mask=outer.hidden?'none':'linear-gradient('+fade+',transparent,black 5%,black 95%,transparent)'
+ canvas.style.webkitMaskImage=mask
+ canvas.style.maskImage=mask
+ if(!outer.hidden){
+  outer.width=Math.round(innerWidth/zoom*.5)
+  outer.height=Math.round(innerHeight/zoom*.5)
+ }
+}
+reflection.width=Math.ceil(S*1.35)
+sky()
+document.querySelector('#again').onclick=()=>{start=undefined;offset=0;drag=null}
 let fade
 addEventListener('pointermove',()=>{
  document.body.classList.add('active');clearTimeout(fade)
@@ -428,9 +454,11 @@ addEventListener('pointermove',()=>{
 })
 resize();addEventListener('resize',resize);requestAnimationFrame(frame)
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,a:angle}}
-canvas.onpointermove=e=>{if(drag)angle=drag.a+(e.clientX-drag.x)*4/S}
-canvas.onpointerup=()=>drag=null
-canvas.onpointercancel=()=>drag=null
+canvas.onpointermove=e=>{if(drag)angle=drag.a+(e.clientX-drag.x)*4/(S*zoom)}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{
+ if(drag&&start!==undefined)offset=angle+2.83-(last-start)*.27
+ drag=null
+}
 const full=document.querySelector('#full'),music=document.querySelector('#music')
 if(!document.fullscreenEnabled)full.hidden=true,full.style.display='none'
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
