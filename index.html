@@ -19,7 +19,7 @@ header:hover,header:focus-within,body.active header{opacity:.93}
 button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
-<canvas aria-label="轻雪飘落，星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
+<canvas aria-label="细雪飘落，星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
 <header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
@@ -61,13 +61,24 @@ function sky(){
 }
 const charms=[],spray=[]
 // A point keeps the same azimuth and position along a bough through the morph.
-const layers=8, bins=640, bands=[]
+const layers=8, bins=2048, bands=[]
 const micro=document.createElement('canvas')
-const density=innerWidth<600?1.25:1.6
-micro.width=720*density;micro.height=600*density
 const pixels=micro.getContext('2d',{alpha:false})
-const data=pixels.createImageData(micro.width,micro.height)
-const rgba=new Uint32Array(data.data.buffer),flux=new Float32Array(rgba.length)
+let data,rgba,flux,scaleX,scaleY,offsetX,offsetY,exposure
+function sizeParticles(){
+ // Draw at device resolution, aligned to whole pixels. Bound the working set on large screens.
+ const factor=Math.min(1,Math.sqrt(2200000/(1.36*S*(H*.795-Y)*1.12*D*D)))
+ scaleX=S*D*factor/500;scaleY=(H*.795-Y)*D*factor/500
+ offsetX=Math.ceil(340*scaleX);offsetY=Math.ceil(18*scaleY)
+ const w=2*offsetX,h=offsetY+Math.ceil(550*scaleY)
+ if(w!==micro.width||h!==micro.height||!data){
+ micro.width=w;micro.height=h
+ data=pixels.createImageData(w,h)
+ rgba=new Uint32Array(data.data.buffer)
+ flux=new Float32Array(rgba.length)
+ }
+ exposure=Math.max(.54,Math.min(2.5,scaleX*scaleY/2.56))
+}
 const palettes=Array.from({length:33},(_,k)=>{
  let mix=k/32,table=new Uint32Array(1024)
  for(let i=0;i<1024;i++){
@@ -80,14 +91,14 @@ const palettes=Array.from({length:33},(_,k)=>{
  return table
 })
 for(let j=1;j<=layers;j++){
- let h=j/layers,n=Math.round((4800+23700*h)*(density/1.6)),a=new Float32Array(n*8)
+ let h=j/layers,n=Math.round(4800+23700*h),a=new Float32Array(n*8)
  for(let i=0;i<n;i++){
  let k=i*8,theta=Math.floor(rand()*bins),u=rand()**.55
  let f=theta*tau/bins,twig=Math.sin(f*(12+j*2)+j+u*1.9)
  let s=rand()+rand()-1
  let radius=(14+232*h)*(.14+.86*u)*(.91+.103*twig+.08*sin(5*f+j)+.05*s)
  let y=480*h-(1-u)*(54+37*h)-u**7*18+twig*9+sin(f*7+j)*9+s*12
- // A fifth of the particles collect along the turned-up hem.
+ // An eighth of the particles collect along the turned-up hem.
  let v=i%8===0?rand()*.04:rand()**1.38
  a.set([theta,radius,Math.max(15,y),v,s,(rand()**3*132+18),rand()*tau,rand()],k)
  }
@@ -106,7 +117,7 @@ function stardust(t,edge,front){
  let h=(j+1)/layers,points=bands[j],m=ease((front+h-1)*4.4)
  if(edge>h+.08)continue
  let R=23+281*h,phase=t*.38+j*.24
- for(let i=0;i<bins;i++){
+ if(m>0)for(let i=0;i<bins;i++){
  let a=tau*i/bins+angle*.38
  let p=5*a+phase+.18*sin(t*1.2+j*.71)
  lip[i]=h*439+3+R*sz[i]*.11+(10+23*h)*sin(p)+sin(8*a-phase*.47)*5
@@ -125,9 +136,9 @@ function stardust(t,edge,front){
  r+=(wr-r)*m;y+=(wy-y)*m
  }
  x*=r
- let px=(x+360)*density,py=(y+50)*density
+ let px=x*scaleX+offsetX,py=y*scaleY+offsetY
  let id=(px|0)+(py|0)*stride,dx=px-(px|0),dy=py-(py|0)
- let value=points[k+5]*(.67+.32*z)*show*(.66+.48*q)*(3.55-m*.37)
+ let value=points[k+5]*(.67+.32*z)*show*(.66+.48*q)*(3.55-m*.37)*exposure
  flux[id]+=value*(1-dx)*(1-dy);flux[id+1]+=value*dx*(1-dy)
  flux[id+stride]+=value*(1-dx)*dy;flux[id+stride+1]+=value*dx*dy
  if(q>.993&&z>-.32){
@@ -148,12 +159,16 @@ function stardust(t,edge,front){
  }
  }
  for(let row=0;row<micro.height;row++){
- let tint=ease((front+(row/density-50)/500-1)*4.4)
+ let tint=ease((front+((row-offsetY)/scaleY)/500-1)*4.4)
  let palette=palettes[Math.round(32*tint)]
  for(let i=row*stride,end=i+stride;i<end;i++)rgba[i]=palette[Math.min(1023,flux[i]|0)]
  }
  pixels.putImageData(data,0,0)
- c.globalAlpha=1;c.drawImage(micro,-360,-50,720,600)
+ c.save();c.globalAlpha=1
+ c.setTransform(1,0,0,1,Math.round(X*D),Math.round(Y*D))
+ const ratio=Math.max(1,S*D/(500*scaleX))
+ c.drawImage(micro,-offsetX*ratio,-offsetY*ratio,micro.width*ratio,micro.height*ratio)
+ c.restore()
  for(let k=0;k<sparks.length;k+=5){
  let x=sparks[k],y=sparks[k+1],f=sparks[k+3],q=sparks[k+4]
  c.globalAlpha=sparks[k+2]*(.18+.82*f)
@@ -274,17 +289,18 @@ function opening(age,turn){
  c.restore()
 }
 const reflection=document.createElement('canvas')
-reflection.width=560;reflection.height=186
+reflection.height=186
 const mirror=reflection.getContext('2d')
 function shimmer(t,age){
  let width=S*1.35,line=H*.827
- mirror.clearRect(0,0,560,186)
- mirror.drawImage(canvas,(X-width/2)*D,(line-H*.25)*D,width*D,H*.25*D,0,0,560,186)
+ let rw=reflection.width
+ mirror.clearRect(0,0,rw,186)
+ mirror.drawImage(canvas,(X-width/2)*D,(line-H*.25)*D,width*D,H*.25*D,0,0,rw,186)
  c.save();c.globalCompositeOperation='lighter'
  for(let j=0;j<68;j++){
  let f=j/68,dx=(sin(j*3+t*1.6)+cos(j*1.2-t*2))*S*(.009+.022*f)
  c.globalAlpha=.5*(1-f)**2*ease((age-2.85)*2)
- c.drawImage(reflection,0,183-j*2.66,560,2.8,X-width/2+dx,line+j*.00254*H,width,H*.0026)
+ c.drawImage(reflection,0,183-j*2.66,rw,2.8,X-width/2+dx,line+j*.00254*H,width,H*.0026)
  }
  c.restore()
 }
@@ -381,7 +397,7 @@ let angle=-2.83,last=0,drag=null
 function frame(ms){
  requestAnimationFrame(frame)
  let t=ms/1000,dt=Math.min(.05,t-last)
- if(dt<.016)return
+ if(dt<.015)return
  last=t
  start??=t
  if(!drag)angle+=dt*.27
@@ -400,9 +416,9 @@ function frame(ms){
  c.globalAlpha=1
 }
 function resize(){
- W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio)
+ W=innerWidth;H=innerHeight;D=Math.min(3,devicePixelRatio||1,Math.sqrt(4200000/(W*H)))
  X=W/2;S=Math.min(H*.685,W*.735);Y=H*(W/H<.8?.16:.119)
- canvas.width=bg.width=W*D;canvas.height=bg.height=H*D;c.scale(D,D);sky()
+ canvas.width=bg.width=Math.round(W*D);canvas.height=bg.height=Math.round(H*D);reflection.width=Math.min(1600,Math.ceil(S*1.35*D));c.scale(D,D);sizeParticles();sky()
 }
 document.querySelector('#again').onclick=()=>{start=last;angle=-2.83}
 let fade
