@@ -19,7 +19,7 @@ header:hover,header:focus-within,body.active header{opacity:.93}
 button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
-<canvas aria-label="星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
+<canvas aria-label="轻雪飘落，星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
 <header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
@@ -358,6 +358,25 @@ function tree(t){
  shimmer(t,age);wave(t,1)
 }
 let flakes=Array.from({length:42},(_,i)=>[rand(),rand(),rand(),i%23===0])
+const snow=Array.from({length:320},(_,i)=>({
+ x:rand(),y:rand(),phase:rand()*tau,depth:i%16===0?.65+rand()*.35:rand(),crystal:i%16===0
+}))
+function snowfall(t,near){
+ const count=Math.min(snow.length,Math.round(90+W*H/5600))
+ for(let i=0;i<count;i++){
+ let p=snow[i],d=p.depth
+ if((d>.63)!==near)continue
+ let y=((p.y+t*(.026+.057*d))%1)*(H+40)-20
+ let x=p.x*W+(9+d*21)*sin(t*(.36+.24*d)+p.phase)+13*sin(t*.3+y*.004)
+ c.globalAlpha=(.26+.49*d)*(.85+.15*sin(t+p.phase))
+ if(p.crystal){
+ c.save();c.translate(x,y);c.rotate(p.phase+t*(.4-p.x*.8))
+ stamp(ornaments[2],0,0,(W<600?14:18)*(d+.29));c.restore()
+ }else if(d>.91)stamp(frost,x,y,13+5*d)
+ else dot(x,y,.48+1.24*d*d,'#eff8ff')
+ }
+ c.globalAlpha=1
+}
 let angle=-2.83,last=0,drag=null
 function frame(ms){
  requestAnimationFrame(frame)
@@ -367,7 +386,9 @@ function frame(ms){
  start??=t
  if(!drag)angle+=dt*.27
  c.drawImage(bg,0,0,W,H)
+ snowfall(t,false)
  tree(t)
+ snowfall(t,true)
  for(let [a,b,d,p] of flakes){
  let x=a*W+26*sin(t*.67+a*70),y=((b+t*(.025+d*.08))%1)*(H+50)-25
  c.globalAlpha=.05+d*.17
