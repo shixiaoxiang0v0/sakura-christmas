@@ -8,7 +8,7 @@
 body{margin:0;background:#0b0c22;color:#ffebfe;overflow:hidden;user-select:none;font-family:"Songti SC",SimSun,serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-header,button,nav,.brand{display:flex;align-items:center}
+header,button,nav{display:flex;align-items:center}
 header{position:fixed;top:max(3.6vh,env(safe-area-inset-top));left:3.4%;right:3.4%;justify-content:space-between;pointer-events:none}
 nav{gap:12px;pointer-events:auto}
 button{justify-content:center;background:#24193666;color:inherit;border:1px solid #ffe5d373;cursor:pointer;border-radius:50px;height:43px;width:43px;transition:.4s;backdrop-filter:blur(9px)}
@@ -19,8 +19,8 @@ header:hover,header:focus-within,body.active header{opacity:.93}
 button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
-<canvas aria-label="粉色星尘聚成旋转圣诞树，光带环绕，树顶亮起爱心，左右拖动旋转"></canvas>
-<header><nav><button id="again" aria-label="重播粒子动画" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
+<canvas aria-label="星光绕出樱花圣诞树，金光扫过化为粉色波浪，左右拖动旋转"></canvas>
+<header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),bg=document.createElement('canvas')
@@ -53,7 +53,7 @@ function sky(){
  c.fillStyle='#07040d';c.fillRect(0,0,W,H)
  glow(X,H*.45,H*.76,'#66183e52')
  glow(X,H*.55,S*.56,'#ee4c8724')
- c.translate(X,H*.84);c.scale(1,.17);glow(0,0,S*.81,'#de5f932f')
+ c.translate(X,H*.839);c.scale(1,.17);glow(0,0,S*.81,'#de5f932f')
  for(let i=0;i<7600;i++){
  let a=rand()*tau,r=rand()**.68*S*1.04
  c.globalAlpha=rand()*.78*(1-r/(S*1.1))
@@ -62,29 +62,51 @@ function sky(){
  }
  c=ctx
 }
-const spray=[],snow=[],silk=[],heart=[]
-const clamp=x=>Math.max(0,Math.min(1,x))
-function ease(x){x=clamp(x);return x*x*(3-2*x)}
-const count=innerWidth<600?21800:31500
-// Sloping boughs share a radial direction but scatter at their tips.
-for(let i=0;i<count;i++){
- let tier=Math.floor(8*rand()**.69),h=(tier+1)/8
- let u=rand()**.42,a=Math.floor(rand()*(17+tier*5))*tau/(17+tier*5)+tier*1.83+rand()*.16
- let radius=(.055+.945*h)*219*(.12+.88*u)*(1+.039*sin(7*a+tier)+.064*(rand()-.5))
- let y=500*h-(1-u)*Math.min(82,48+tier*8)-9*sin(5*a)*u+(rand()+rand()-1)*24
- if(y<0)continue
- let b=rand()*tau
- snow.push({x:radius*sin(a),z:radius*cos(a),y,a:b,r:rand(),k:rand(),s:.42+rand()**3*1.18})
+const branches=[],charms=[],spray=[]
+for(let tier=0;tier<15;tier++){
+ let h=(tier+1)/15
+ for(let j=0;j<10+tier;j++){
+ let a=tau*j/(10+tier)+tier*2.4,r=(.025+.467*h)*(.72+rand()*.31),y=.924*h+rand()*.043
+ let needles=[]
+ for(let n=0;n<27;n++){
+ let u=.1+.9*n/27,w=(rand()-.5)*.15*(1-u*.62)
+ needles.push([r*u*500,w*500,rand()*13,rand()*12])
+ }
+ branches.push({x:r*sin(a),z:r*cos(a),y,needles,r})
+ }
 }
-for(let i=0;i<4700;i++){
- let h=rand(),a=-h*tau*4.65,r=(10+209*h)+(rand()+rand()-1)*11
- silk.push({h,x:sin(a)*r,z:cos(a)*r,y:h*487+(rand()+rand()-1)*13,d:rand()})
+for(let i=0;i<52;i++){
+ let h=.22+i*.014
+ charms.push({a:i*2.4,h,r:.031+.431*h,type:i%5})
 }
-for(let i=0;i<1150;i++){
- let a=rand()*tau,b=rand()**.32
- heart.push({x:32*sin(a)**3*b,y:-2*b*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)),p:rand()*tau})
+for(let i=0;i<3200;i++)spray.push({a:rand()*tau,w:rand(),r:rand()-.5,d:rand(),i})
+function star(r,gold){
+ for(let i=0;i<10;i++){
+ let a=tau*i/10,b=a+tau/10,s=i%2?.422:1,q=1.422-s
+ poly(i%2?(gold?'#eba351':'#fb9fce'):'#fff6ed',0,0,sin(a)*r*s,-cos(a)*r*s,sin(b)*r*q,-cos(b)*r*q)
+ c.lineWidth=.55;c.strokeStyle='#fff8ed';c.stroke()
+ }
 }
-for(let i=0;i<1700;i++)spray.push({a:rand()*tau,w:rand(),r:rand()-.5,d:rand(),i})
+const ornaments=[0,1,2,3,4].map(i=>sprite(()=>{
+ glow(0,0,48,i===1?'#ffc78388':'#ff97db99')
+ if(i===0)star(26,true)
+ if(i===1){
+ c.strokeStyle='#ffe2a3';c.lineWidth=3;c.beginPath();c.arc(0,-25,5,0,tau);c.stroke()
+ let g=c.createLinearGradient(-18,0,18,0)
+ ;['#f5bc7e','#905431','#ffeeb5','#c17b43','#ffedaf'].forEach((f,i)=>g.addColorStop(i/4,f))
+ c.fillStyle=g;c.beginPath();c.moveTo(-24,18);c.bezierCurveTo(-12,6,-23,-21,0,-21);c.bezierCurveTo(23,-21,12,6,24,18);c.closePath();c.fill();c.stroke()
+ dot(0,21,5,'#ffda9e')
+ }
+ if(i===2){
+ c.strokeStyle='#ffebfa';c.lineWidth=3.4
+ for(let k=0;k<6;k++){
+ c.rotate(tau/6);c.beginPath();c.moveTo(0,0);c.lineTo(0,-32)
+ for(let m of [11,19]){c.moveTo(-8,-m-7);c.lineTo(0,-m);c.lineTo(8,-m-7)}c.stroke()
+ }
+ }
+ if(i===3){poly('#ff88cb',0,-28,-15,0,0,28,15,0);poly('#ffebf9',0,-28,-15,0,0,12)}
+ if(i===4)stamp(flowers[5],0,0,61)
+}))
 let analyser,spectrum,energy=0
 function wave(t){
  if(beat){
@@ -94,7 +116,7 @@ function wave(t){
  energy+=(peak/255-energy)*.32
  }else energy*=.92
  let radius=Math.min(W*.455,S*1.03)
- c.save();c.translate(X,H*.84);c.scale(radius/376,S/500)
+ c.save();c.translate(X,H*.839);c.scale(radius/376,S/500)
  c.globalCompositeOperation='lighter'
  for(let j=0;j<4;j++){
  c.beginPath()
@@ -118,102 +140,140 @@ function wave(t){
  }
  c.restore()
 }
+const clamp=x=>Math.min(1,Math.max(0,x))
+function ease(x){x=clamp(x);return x*x*(3-2*x)}
 let start
-function tree(t){
- let age=t-start
- let height=H*.795-Y,scale=S/500
- c.save();c.translate(X,Y);c.scale(scale,height/500)
- c.globalCompositeOperation='lighter'
- let A=cos(angle),B=sin(angle)
- let rise=ease(age/2.85),explode=ease((age-2.32)/1.38)
- let top=510-365*rise
- if(age<4){
- c.globalAlpha=1-ease((age-2.7)/1.3)
- c.strokeStyle='#ffbddf';c.lineWidth=.92;c.beginPath()
- let x=0
- for(let j=0;j<=300;j++){
- let h=rise*j/300
- x=sin(h*tau*2.53)*(1-h*.88)*179*ease(h*7)
- c.lineTo(x,510-365*h)
- }
- c.stroke()
- glow(x,top,54,'#ff89cc9c');stamp(lamp,x,top,92)
- c.save();c.translate(x,top);c.scale(1,.04);glow(0,0,120,'#ffdff4');c.restore()
- }
- let open=ease((age-2.22)/.72),width=Math.min(480,225*W/S)
- if(open>0){
- let lastColor=-1
- for(let i=0;i<snow.length;i++){
- let p=snow[i],z=p.z*A-p.x*B,x=p.x*A+p.z*B,y=p.y+z*.098
- let k=p.k
- if(age<8.1){
- let gather=ease((age-4.22-(1-p.y/500)*2.14-k*.56)/1.11)
- let spin=p.a+age*1.5+p.r*1.5+gather*2
- let radius=explode*width*(.13+.87*Math.sqrt(p.r))
- let ringY=top+(265+55*cos(spin)*p.r-245*k**8+24*sin(4*spin)+36*(p.r-.5))*explode
- x=x*gather+sin(spin)*radius*(1-gather)
- y=y*gather+ringY*(1-gather)
- }
- let f=clamp(.49+z/(40+p.y*.65)),d=p.s*(.75+.61*f)
- let color=i<count*.54?0:1
- if(lastColor!==color){c.fillStyle=color?'#fff0fc':'#ffa3c7';lastColor=color}
- c.globalAlpha=open*(.24+.74*f)*(.79+.21*sin(3*t+p.a*17))
- c.fillRect(x,y,d,d)
- if(k>.955){
- let flash=(.5+.5*cos(p.a*41+t*2.4))**6
- stamp(lamp,x,y,5+flash*17)
- if(k>.996&&flash>.56)sparkle(x,y,4*flash)
- }
- }
- }
- if(age>7.5){
- let trail=(age-7.5)/2.92
+// The outer edge of each tier curls upward and undulates as the tree turns.
+function veil(t,turn,front){
+ c.save();c.globalCompositeOperation='lighter'
+ for(let tier=1;tier<=12;tier++){
+ let h=tier/12,show=ease((front-h)*6)
+ if(!show)continue
+ let radius=22+256*h,base=456*h+9
+ for(let j=0;j<=13;j++){
+ let v=j/13,phase=turn+tier*.078+v*.11
  c.beginPath()
- for(let i=0;i<=800*clamp(trail);i++){
- let h=1-i/800,a=angle-h*tau*4.65,r=10+209*h
- let x=sin(a)*r,y=h*487+cos(a)*r*.117
- if(cos(a)<-.12)c.moveTo(x,y)
- else c.lineTo(x,y)
- }
- c.globalAlpha=.63
- for(let [w,col] of [[9,'#ff73ab22'],[4,'#ff82c344'],[1.2,'#ffcee8bb']]){
- c.lineWidth=w;c.strokeStyle=col;c.stroke()
- }
- for(let p of silk){
- if(1-p.h>trail)continue
- let x=p.x*A+p.z*B,z=p.z*A-p.x*B
- let y=p.y+z*.117
- c.globalAlpha=(z>0?.81:.17)*(.81+.19*sin(p.h*40+t*3))
- stamp(lamp,x,y,3+p.d**3*12)
+ for(let i=0;i<=144;i++){
+ let u=i*tau/144,z=cos(u),a=u+phase
+ let wave=sin(5*a+t*.78)+.26*sin(9*a-t*.8)
+ let r=radius*(1-.26*v+.045*cos(5*a+t*.78))
+ let x=sin(u)*r,y=base+z*r*.078+(6+16*h)*wave*(1-.44*v)-v*33+17*sin(v*3.14)
+ if(z<-.16)c.moveTo(x,y);else c.lineTo(x,y)
+ if((i+j)%2===0){
+ let n=sin(i*785+j*323+tier*45)
+ c.globalAlpha=show*(.52+.38*z)
+ stamp(dust[j%2],x+n*6,y+sin(n*43)*8,2+4*n*n)
+ if(n>.89)stamp(lamp,x,y,10+8*sin(t*3+i))
  }
  }
- if(age>10.4){
- let bloom=ease((age-10.4)/1.35)
- c.save();c.scale(1,scale*500/height);c.translate(0,-35)
- let pulse=1+.06*sin(t*4)+.03*sin(t*8)
- c.scale(pulse,pulse)
- c.globalAlpha=bloom;glow(0,0,50,'#ff72ab50')
- for(let p of heart){
- let x=bloom*p.x+(1-bloom)*sin(p.p)*83,y=bloom*p.y+(1-bloom)*(45+cos(p.p)*65)
- c.globalAlpha=bloom*(.36+.3*sin(p.p+t*2))
- stamp(lamp,x,y,1.5+2.1*(1+sin(p.p+t*3)))
+ c.globalAlpha=show*(j===0?.62:j===13?.21:.154)
+ c.strokeStyle=j%2?'#ff96b7':'#ffc39d';c.lineWidth=j===0?.96:.56;c.stroke()
+ }
  }
  c.restore()
+}
+function comet(h,turn,gold){
+ let a=h*tau*5.45+turn,r=(11+247*h)*ease(h*12)
+ let x=r*sin(a),y=h*484+cos(a)*r*.106
+ c.save();c.translate(x,y);c.globalCompositeOperation='lighter'
+ if(gold){
+ for(let i=0;i<100;i++){
+ let v=h-i*.00078,b=v*tau*5.45+turn,q=11+247*v
+ if(v<0)break
+ c.globalAlpha=(1-i/100)*.38
+ glow(sin(b)*q-x,v*484+cos(b)*q*.106-y,10,'#ffc877')
  }
- c.globalAlpha=.55+.19*sin(t*2)
- c.translate(0,517);c.scale(1,.18);glow(0,0,137,'#ffaac8')
+ c.globalAlpha=1
+ }
+ glow(0,0,45,gold?'#ffc570cd':'#ffacd8ae')
+ c.scale(1,S/(H*.795-Y))
+ c.save();c.scale(1,.026);glow(0,0,112,'#fff9ea');c.restore()
+ if(!gold)star(24,true)
+ sparkle(0,0,gold?13:11);glow(0,0,19,'#fff8e7')
+ c.restore()
+}
+function tree(t){
+ let age=t-start
+ // After the opening, alternate the two silhouettes without resetting the tree.
+ let cycle=Math.max(0,age-13)%24
+ let edge=1-clamp(age/9.6),front=Math.min(1.2,cycle/3.1,Math.max(0,(15-cycle)/3))
+ let turn=angle
+
+ let height=H*.795-Y
+ c.save();c.translate(X,Y);c.scale(S/500,height/500)
+ let A=cos(angle),B=sin(angle)
+ // Each bough projects its own set of fine side branches into the scene.
+ c.lineWidth=.68
+ for(let p of branches){
+ let z=(p.z*A-p.x*B)/p.r,x=(p.x*A+p.z*B)/p.r
+ let visible=ease((p.y-edge+.024)*14)*(1-.76*ease((front-p.y)*6))
+ if(visible<.005)continue
+ let light=.57+.41*z
+ c.globalAlpha=visible*(.11+.36*light)
+ c.strokeStyle=z>.25?'#ff91c5':'#cc509e'
+ let y=p.y*500
+ c.beginPath();c.moveTo(0,y-38)
+ for(let [u,w,l,b] of p.needles){
+ let v=u/(p.r*500),px=u*x+w*z*.22,py=y-43*(1-v)**2-16*v**6+u*z*.108
+ c.lineTo(px,py)
+ c.lineTo(px+w*z+x*l,py-b);c.lineTo(px,py)
+ c.lineTo(px-w*z*.7+x*b,py+l*.4);c.moveTo(px,py)
+ }
+ c.stroke()
+ c.globalAlpha=visible*(.23+.77*light)
+ for(let [u,w,l,b] of p.needles){
+ let v=u/(p.r*500),px=u*x+w*z*.22,py=y-43*(1-v)**2-16*v**6+u*z*.108
+ stamp(dust[0],px+w*z+x*l,py-b,2+l*.34)
+ stamp(dust[1],px-w*z*.7+x*b,py+l*.4,1.4+b*.29)
+ if(b>11.36){
+ let flash=(.5+.5*sin(l+t*2))**4
+ stamp(lamp,px,py,(13+flash*18)*light+2)
+ if(flash>.7&&z>.3)sparkle(px,py,4*flash)
+ }
+ }
+ }
+ c.globalAlpha=1
+ c.globalCompositeOperation='lighter'
+ for(let k=0;k<3;k++){
+ c.beginPath()
+ for(let i=0;i<=1100;i++){
+ let h=i/1100,a=h*tau*5.45+angle+.03*k,r=(11+247*h+k*3)*ease(h*12)
+ if(h<edge||h<front-.06)continue
+ let x=r*sin(a),y=h*484+cos(a)*r*.106+k*2
+ if(cos(a)<-.24)c.moveTo(x,y)
+ else c.lineTo(x,y)
+ if(k===0&&cos(a)>-.18){
+ c.globalAlpha=.43
+ stamp(lamp,x+sin(i*783)*4,y+cos(i*71)*4,2+6*(1+sin(i*196)))
+ }
+ }
+ c.globalAlpha=k?.35:.82;c.strokeStyle='#ffc6eb';c.lineWidth=k?.4:1.15;c.stroke()
+ }
+ veil(t,turn,front)
+ c.globalCompositeOperation='source-over'
+ for(let p of charms){
+ let a=p.a+angle,z=cos(a)
+ if(z<0||p.h<edge)continue
+ let x=sin(a)*p.r*500,y=(p.h+.102*z*p.r)*500+ease((front-p.h)*6)*14*sin(5*a+t)
+ c.globalAlpha=Math.min(1,z*3)*ease((p.h-edge)*12)
+ c.strokeStyle='#ffd9e5b5';c.beginPath();c.moveTo(x,y-19);c.lineTo(x,y);c.stroke()
+ stamp(ornaments[p.type],x,y,17+p.h*11)
+ }
+ c.globalAlpha=1
+ comet(edge,turn,false)
+ if(cycle>0&&cycle<3.1)comet(front,turn,true)
  c.restore()
  wave(t)
 }
-let flakes=Array.from({length:182},(_,i)=>[rand(),rand(),rand(),i%22===0])
-let angle=0,last=0,drag=null
+let flakes=Array.from({length:82},(_,i)=>[rand(),rand(),rand(),i%12===0])
+let angle=-2.83,last=0,drag=null
 function frame(ms){
  requestAnimationFrame(frame)
  let t=ms/1000,dt=Math.min(.05,t-last)
  if(dt<.016)return
  last=t
  start??=t
- if(!drag)angle+=dt*.31
+ if(!drag)angle+=dt*.32
  c.drawImage(bg,0,0,W,H)
  tree(t)
  for(let [a,b,d,p] of flakes){
@@ -228,10 +288,10 @@ function frame(ms){
 }
 function resize(){
  W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio)
- X=W/2;S=Math.min(H*.66,W*.92);Y=H*(W/H<.8?.19:.163)
+ X=W/2;S=Math.min(H*.666,W*.806);Y=H*(W/H<.8?.16:.119)
  canvas.width=bg.width=W*D;canvas.height=bg.height=H*D;c.scale(D,D);sky()
 }
-document.querySelector('#again').onclick=()=>{start=last;angle=0}
+document.querySelector('#again').onclick=()=>{start=last;angle=-2.83}
 let fade
 addEventListener('pointermove',()=>{
  document.body.classList.add('active');clearTimeout(fade)
