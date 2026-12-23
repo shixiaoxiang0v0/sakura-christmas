@@ -211,6 +211,7 @@ const ornaments=[0,1,2,3,4].map(i=>sprite(()=>{
 }))
 let analyser,spectrum,energy=0
 function wave(t,amount){
+ if(amount<=0)return
  if(beat){
  analyser.getByteFrequencyData(spectrum)
  let peak=0
@@ -239,7 +240,10 @@ function wave(t,amount){
  c.globalAlpha=amount*(.43+.26*z)*(.5+.5*p.d)
  if(p.i%197===0){
  c.save();c.translate(x,y);c.rotate(a+t*.6);stamp(flowers[6*(p.i%6)+4],0,0,5+p.d*9);c.restore()
- }else stamp(frost,x,y,1+p.d*4)
+ }else{
+  const d=1+p.d*4
+  speck(X+x*radius/376,H*.839+y*S/500,c.globalAlpha*d*d*69,.7,.84,1)
+ }
  }
  c.restore()
 }
@@ -261,16 +265,40 @@ function fly(t,turn){
  const v=ease((t-4.9)/1.85),b=turn+tau*5.45
  return [sin(9.2)*130*(1-v)+258*sin(b)*v, (465+cos(9.2)*30)*(1-v)+(484+258*cos(b)*.106)*v]
 }
+// Batch fine dust into one additive layer. Keep larger glints as sprites.
+const mist=document.createElement('canvas')
+mist.width=W;mist.height=H
+const mistCtx=mist.getContext('2d'),mistImage=mistCtx.createImageData(W,H)
+const rgb=mistImage.data
+const points=new Float32Array(dust.length*7)
+dust.forEach((p,i)=>{
+ const h=Math.sqrt(p.b),r=h*(144+100*p.z)
+ points.set([r*sin(p.a),r*cos(p.a),h*468,p.v,p.seed,
+  (.22+.55*p.z)*(1.3+2.6*p.v**5)**2*35,p.v>.68?.53:1],7*i)
+})
+function addDust(k,v,r,g,b){
+ rgb[k]+=v*r;rgb[k+1]+=v*g;rgb[k+2]+=v*b;rgb[k+3]=255
+}
+function speck(x,y,v,r,g,b){
+ if(x<0||y<0||x>=W-1||y>=H-1)return
+ const dx=x-(x|0),dy=y-(y|0),k=((y|0)*W+(x|0))*4
+ addDust(k,v*(1-dx)*(1-dy),r,g,b);addDust(k+4,v*dx*(1-dy),r,g,b)
+ addDust(k+4*W,v*(1-dx)*dy,r,g,b);addDust(k+4*W+4,v*dx*dy,r,g,b)
+}
 function opening(t,turn){
  c.save();c.globalCompositeOperation='lighter'
- for(let p of dust){
-  let h=Math.sqrt(p.b),r=h*(144+100*p.z),a=p.a+t*.38
-  let drop=ease((t-1.4-p.v*1.4)/2.8)
-  c.globalAlpha=(.22+.55*p.z)*(.72+.28*cos(t*2+p.seed))*(1-ease((t-5)/1.75))
-  stamp(p.v>.68?lamp:frost,r*sin(a)*(1+.38*drop),h*468*(1-drop)+drop*482+r*cos(a)*.12,1.3+2.6*p.v**5)
+ const ct=cos(t*.38),st=sin(t*.38),fade=1-ease((t-5)/1.75)
+ for(let i=0;i<points.length;i+=7){
+  const drop=ease((t-1.4-points[i+3]*1.4)/2.8)
+  const x=(points[i]*ct+points[i+1]*st)*(1+.38*drop)*1.48+X
+  const y=(points[i+2]*(1-drop)+drop*482+(points[i+1]*ct-points[i]*st)*.12)*1.46+Y
+  const v=points[i+5]*(.72+.28*cos(t*2+points[i+4]))*fade,b=points[i+6]
+  speck(x,y,v,1.35-.68*b,.27+.56*b,b)
  }
  for(let i=0;i<1900;i++){
-  let p=dust[i],f=p.b,[x,y]=fly(Math.max(0,t-f*1.95),turn-f*.53)
+  let p=dust[i],f=p.b
+  if(f>=t*2)continue
+  const [x,y]=fly(Math.max(0,t-f*1.95),turn-f*.53)
   c.globalAlpha=(1-f*f)*.82*ease(t*2-f)*(1-ease((t-5.45)/1.3))
   stamp(p.z>.34?amber:frost,x+f*35*cos(p.a)*p.v,y+f*25*sin(p.a)*p.v,1.1+5*p.z**4)
  }
@@ -300,7 +328,8 @@ function tunnel(t){
   const d=Math.min(12,(2.3+4*p.z**4)/Math.sqrt(depth))
   c.globalAlpha=fade*ease(depth*5)*(.67+.32*sin(p.seed+u*17))
   const light=p.z>.73?amber:p.v>.6?lamp:pin
-  stamp(light,x,py,d)
+  if(d>6)stamp(light,x,py,d)
+  else speck(x,py,31*d*d*c.globalAlpha,light===pin?.7:1,light===lamp?.45:.78,light===amber?.46:1)
   if(i%11===0){
    c.globalAlpha*=.44
    stamp(light,x,py,d*2)
@@ -314,38 +343,56 @@ const shells=[
  [13.18,402,521,172,lamp],[14.2,1482,462,193,frost],
  [18.9,479,298,232,amber],[20.1,1446,360,247,lamp]
 ]
+// Give each shell its own projected sphere of stars, with drag and residual lift.
+const bursts=shells.map(([at,x,y,size,color],n)=>{
+ const stars=Array.from({length:126},(_,i)=>{
+  const p=dust[n*150+i],z=2*p.v-1,az=p.a+at
+  const r=size*Math.sqrt(1-z*z)*(.82+.19*p.b)*(i%6===0?.61:1)
+  return {dx:r*sin(az),dy:r*cos(az),drag:1.02+.8*p.b,
+   life:i%4===0?4.2+2.6*p.z:1.45+2.85*p.v,phase:p.seed,
+   fall:8+10*p.b,brightness:.55+.45*p.z,delay:p.b*.073}
+ })
+ return {at,x,y,size,color,stars,lean:(n%2?1:-1)*(.042+n*.008)}
+})
 function fireworks(t){
  c.save();c.globalCompositeOperation='lighter'
- for(const [at,x,y,size,color] of shells){
+ for(const {at,x,y,size,color,stars,lean} of bursts){
   const age=t-at
-  if(age<0||age>6.8)continue
-  c.globalAlpha=Math.exp(-age*3);glow(x,y,182,'#ffd9a5ad')
-  for(let i=0;i<118;i++){
-   const p=dust[i],a=p.a+at
-   const length=size*(.48+.54*p.b),vx=sin(a)*length,vy=cos(a)*length
-   const life=3.8+3*p.z,fall=8+5*p.v
-   if(age>life)continue
-   const fade=ease((life-age)/2.35)
-   // Sample earlier points on the same ballistic path, independent of frame rate.
-   const span=1.35+.85*p.v
-   if(age<2.6){
-    c.beginPath()
-    for(let j=0;j<=10;j++){
-     const s=Math.max(0,age-span*j/10),d=1-Math.exp(-1.72*s)
-     c.lineTo(x+vx*d+s*s*.82,y+vy*d+fall*s*s)
-    }
-    c.lineWidth=.87;c.strokeStyle=color===amber?'#ffe1ac':color===lamp?'#ffaadd':'#ccddff'
-    c.globalAlpha=.44*ease(age*3)*ease((2.6-age)*.85);c.stroke()
+  if(age<-.98||age>6.9)continue
+  // The rising shell decelerates just before the break.
+  if(age<.38){
+   for(let j=0;j<46;j++){
+    const s=j*.008-age
+    if(s<0||s>.98)continue
+    const rise=(H*.79-y)*s*(.27+.73*s)
+    c.globalAlpha=ease((.98-s)*6)*(1-j/46)*.9
+    stamp(amber,x+rise*lean+sin(j*13)*j*.07,y+rise,j===0?21:3+6*(1-j/46))
    }
-   for(let k=0;k<32;k++){
-    const f=k/32,s=age-span*f*f
-    if(s<0)break
-    const reach=1-Math.exp(-1.72*s)
-    const drift=f*(3+age*1.65)
-    const px=x+vx*reach+drift*sin(k*42+i)+s*s*.82
-    const py=y+vy*reach+fall*s*s+drift*cos(k*51+i)
-    c.globalAlpha=fade*(1-f*f)*(.68+.31*cos(t*7+p.seed+k*2))
-    stamp(color,px,py,k?2.6+4*p.z:8+9*p.z)
+  }
+  if(age<0)continue
+  c.globalAlpha=Math.exp(-age*6);glow(x,y,size*.68,'#ffe5bdce')
+  stamp(amber,x,y,106)
+  for(const p of stars){
+   const a=age-p.delay
+   if(a<=0||a>=p.life)continue
+   const fade=p.brightness*ease((p.life-a)*1.2)*(.7+.3*Math.exp(-a*.57))
+   const span=Math.min(a,.31+.23*a+.42*p.brightness)
+   const steps=a<1.45?23:14
+   for(let k=0;k<steps;k++){
+    const f=k/steps,s=a-span*f
+    const reach=1-Math.exp(-p.drag*s)
+    const lag=a-s,drift=lag*(1.3+a)
+    const px=x+p.dx*reach-lean*32*s+2.2*s*s+drift*sin(k*5+p.phase)
+    const py=y+p.dy*reach-24*reach+p.fall*s*s+lag*(7+4*a)+drift*cos(k*7+p.phase)
+    const twinkle=.72+.28*sin(t*6+p.phase+k*1.82)
+    const intensity=fade*(1-f)*twinkle*ease(s*12)
+    if(!k){
+     c.globalAlpha=intensity
+     stamp(color,px,py,10+p.brightness*6)
+    }else{
+     const gold=color===amber||a>1.65+p.phase*.16
+     speck(px,py,intensity*(340+520*p.brightness),gold?1:color===lamp?1:.65,gold?.66:color===lamp?.45:.84,gold?.35:1)
+    }
    }
   }
  }
@@ -355,6 +402,7 @@ const reflection=document.createElement('canvas')
 reflection.height=186
 const mirror=reflection.getContext('2d')
 function shimmer(t,age){
+ if(age<=2.85)return
  let width=S*1.35,line=H*.827
  let rw=reflection.width
  mirror.clearRect(0,0,rw,186)
@@ -468,9 +516,12 @@ function frame(ms){
  drawOuter(t)
  c.drawImage(bg,0,0)
  snowfall(t,false)
+ rgb.fill(0)
  fireworks(t)
  tree(t)
  tunnel(t)
+ mistCtx.putImageData(mistImage,0,0)
+ c.save();c.globalCompositeOperation='lighter';c.drawImage(mist,0,0);c.restore()
  snowfall(t,true)
  for(let [a,b,d,p] of flakes){
  let x=a*W+26*sin(t*.67+a*70),y=((b+t*(.025+d*.08))%1)*(H+50)-25
