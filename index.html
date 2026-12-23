@@ -10,26 +10,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 canvas:active{cursor:grabbing}
 header,button,nav,.brand{display:flex;align-items:center}
 header{position:fixed;top:max(3.6vh,env(safe-area-inset-top));left:3.4%;right:3.4%;justify-content:space-between;pointer-events:none}
-.brand{gap:12px;font-size:18px;letter-spacing:5px}
 nav{gap:12px;pointer-events:auto}
 button{justify-content:center;background:#24193666;color:inherit;border:1px solid #ffe5d373;cursor:pointer;border-radius:50px;height:43px;width:43px;transition:.4s;backdrop-filter:blur(9px)}
 button:hover,button[aria-pressed=true]{background:#ffbac332;box-shadow:0 0 25px #ffadb844;border-color:#ffd2b7}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
-.brand svg{width:33px;height:33px;color:#ffbbcd;stroke-width:1}
-h1{font:italic min(8.7vh,11.2vw) "Snell Roundhand","Brush Script MT","URW Chancery L","Times New Roman",serif;position:fixed;top:8.7%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;text-shadow:0 0 14px #ffa3e999,0 0 40px #bd72fc99;margin:0;pointer-events:none}
-footer{position:fixed;bottom:max(4vh,env(safe-area-inset-bottom));width:100%;display:grid;justify-items:center;pointer-events:none}
-#wish{pointer-events:auto;width:auto;padding:0 30px;height:49px;gap:11px;font-family:inherit;font-size:16px;letter-spacing:4px;border-color:#f6c9ffad;background:linear-gradient(120deg,#582f68aa,#351e41dc);box-shadow:0 0 28px #ff9bad52,inset 0 0 12px #ffdcbd26}
-#wish:hover{transform:translateY(-3px)}
-#wish svg{color:#ffdda3}
-@media(max-aspect-ratio:4/5){header{top:max(2.5vh,env(safe-area-inset-top));left:5%;right:5%}.brand{font-size:15px;gap:7px}.brand svg{width:27px}button{height:37px;width:37px}h1{top:13.5%}footer{bottom:4%}}
-@media(max-height:540px){#wish{height:36px;font-size:13px;padding:0 17px}footer{bottom:2%}}
+header{justify-content:flex-end;opacity:.17;transition:opacity .6s}
+header:hover,header:focus-within,body.active header{opacity:.93}
+button{width:36px;height:36px;border-color:#ffe8fb55}
+@media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
-<canvas aria-label="星雾中的旋转樱花圣诞树与音乐波纹，左右拖动旋转，轻点绽放烟花"></canvas>
-<header><div class="brand"><svg viewBox="-17 -17 34 34"><path id="petal" d="M0 -2 Q-9 -10 -2 -15 L0 -12 L2 -15 Q9 -10 0 -2" fill="#ffabc133"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/><circle r="2"/></svg>樱雪之夜</div>
-<nav><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
+<canvas aria-label="星雾中的旋转樱花圣诞树与音乐波纹，左右拖动旋转"></canvas>
+<header><nav><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
-<h1>Merry Christmas</h1>
-<footer><button id="wish"><svg viewBox="0 0 24 24"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 14 18 13Q11 12 10 3ZM19 1v7m-3-3.5h6M19 18v4m-2-2h4"/></svg><span aria-live="polite">许个愿</span></button></footer>
 <script>
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),bg=document.createElement('canvas')
 let c=ctx,W,H,D,S,Y,X,seed=989
@@ -57,39 +49,64 @@ const dust=['#ff86c4','#ffdef6','#bbacff','#ffe2f4'].map(v=>sprite(()=>{
 }))
 function stamp(a,x,y,d){c.drawImage(a,x-d/2,y-d/2,d,d)}
 function sky(){
- seed=368;c=bg.getContext('2d');c.scale(D,D)
- c.fillStyle=gradient(0,H,'#050518','#100b29','#211137','#08071d');c.fillRect(0,0,W,H)
- glow(X,H*.55,S*.96,'#833cb444')
- for(let i=0;i<140;i++){
- let x=rand()*W,y=H*(.68-.33*x/W+.12*sin(x/H*6)+.22*(rand()-.5))
- glow(x,y,H*(.06+.22*rand()),i%2?'#b4499811':'#696deb0e')
+ seed=368;c=bg.getContext('2d');c.setTransform(D,0,0,D,0,0)
+ c.fillStyle='#07040d';c.fillRect(0,0,W,H)
+ glow(X,H*.45,H*.76,'#66183e52')
+ glow(X,H*.55,S*.56,'#ee4c8724')
+ c.translate(X,H*.818);c.scale(1,.17);glow(0,0,S*.81,'#de5f932f')
+ for(let i=0;i<7600;i++){
+ let a=rand()*tau,r=rand()**.68*S*1.04
+ c.globalAlpha=rand()*.78*(1-r/(S*1.1))
+ c.fillStyle=i%3?'#ffbace':'#ffdaa8'
+ c.fillRect(r*sin(a),r*cos(a),rand()*1.6,rand()*8)
  }
- for(let i=0;i<W*H/470;i++){
- let x=rand()*W,y=rand()*H
- c.globalAlpha=.15+rand()*.74;dot(x,y,rand()**4*1.1+.25,'#f2dfff')
- if(i%55===0)sparkle(x,y,2+rand()*4)
- }
- c.globalAlpha=1
- c.translate(X,H*.81);c.scale(1,.19);glow(0,0,S*1.1,'#744cbd57');glow(0,0,S*.62,'#e973c88c')
  c=ctx
 }
-const points=[],petals=[],ribbon=[],spray=[]
-function add(list,a,r,y,d,img){list.push({x:r*sin(a),z:r*cos(a),y,d,img,phase:rand()*tau})}
-// Curved sprays of blossom along the rotating boughs.
-for(let k=0;k<545;k++){
- let h=rand()**.78,a=k*2.4,R=(.026+.365*h)*(.76+rand()*.29),bend=rand()*.6
- for(let i=0;i<21;i++){
- let u=rand()**.55,r=R*u,y=h-.09*(1-u)-.04*u**6+.049*rand()
- if(y<.018)continue
- let bloom=i===0
- add(bloom?petals:points,a+bend*u+rand()*.24,r,y,bloom?8+rand()*12:1.6+rand()**2*8,bloom?flowers[2+6*(k%6)+k%3]:dust[k%4])
+const branches=[],charms=[],spray=[]
+for(let tier=0;tier<15;tier++){
+ let h=(tier+1)/15
+ for(let j=0;j<10+tier;j++){
+ let a=tau*j/(10+tier)+tier*2.4,r=(.025+.467*h)*(.72+rand()*.31),y=.924*h+rand()*.043
+ let needles=[]
+ for(let n=0;n<27;n++){
+ let u=.1+.9*n/27,w=(rand()-.5)*.15*(1-u*.62)
+ needles.push([r*u*500,w*500,rand()*13,rand()*12])
+ }
+ branches.push({x:r*sin(a),z:r*cos(a),y,needles,r})
  }
 }
-for(let i=0;i<1950;i++){
- let h=rand(),v=rand()**4
- add(ribbon,h*tau*4.45+rand()*.13,.052+.39*h+v*.043,h*.92+.045+v*.05,2+rand()**3*9,lamp)
+for(let i=0;i<52;i++){
+ let h=.22+i*.014
+ charms.push({a:i*2.4,h,r:.031+.431*h,type:i%5})
 }
-for(let i=0;i<2300;i++)spray.push({a:rand()*tau,w:rand(),r:rand()-.5,d:rand(),i})
+for(let i=0;i<3200;i++)spray.push({a:rand()*tau,w:rand(),r:rand()-.5,d:rand(),i})
+function star(r,gold){
+ for(let i=0;i<10;i++){
+ let a=tau*i/10,b=a+tau/10,s=i%2?.422:1,q=1.422-s
+ poly(i%2?(gold?'#eba351':'#fb9fce'):'#fff6ed',0,0,sin(a)*r*s,-cos(a)*r*s,sin(b)*r*q,-cos(b)*r*q)
+ c.lineWidth=.55;c.strokeStyle='#fff8ed';c.stroke()
+ }
+}
+const ornaments=[0,1,2,3,4].map(i=>sprite(()=>{
+ glow(0,0,48,i===1?'#ffc78388':'#ff97db99')
+ if(i===0)star(26,true)
+ if(i===1){
+ c.strokeStyle='#ffe2a3';c.lineWidth=3;c.beginPath();c.arc(0,-25,5,0,tau);c.stroke()
+ let g=c.createLinearGradient(-18,0,18,0)
+ ;['#f5bc7e','#905431','#ffeeb5','#c17b43','#ffedaf'].forEach((f,i)=>g.addColorStop(i/4,f))
+ c.fillStyle=g;c.beginPath();c.moveTo(-24,18);c.bezierCurveTo(-12,6,-23,-21,0,-21);c.bezierCurveTo(23,-21,12,6,24,18);c.closePath();c.fill();c.stroke()
+ dot(0,21,5,'#ffda9e')
+ }
+ if(i===2){
+ c.strokeStyle='#ffebfa';c.lineWidth=3.4
+ for(let k=0;k<6;k++){
+ c.rotate(tau/6);c.beginPath();c.moveTo(0,0);c.lineTo(0,-32)
+ for(let m of [11,19]){c.moveTo(-8,-m-7);c.lineTo(0,-m);c.lineTo(8,-m-7)}c.stroke()
+ }
+ }
+ if(i===3){poly('#ff88cb',0,-28,-15,0,0,28,15,0);poly('#ffebf9',0,-28,-15,0,0,12)}
+ if(i===4)stamp(flowers[5],0,0,61)
+}))
 let analyser,spectrum,energy=0
 function wave(t){
  if(beat){
@@ -98,106 +115,129 @@ function wave(t){
  for(let i=2;i<56;i++)peak=Math.max(peak,spectrum[i])
  energy+=(peak/255-energy)*.32
  }else energy*=.92
- let radius=Math.min(W*.465,S*.77)
- c.save();c.translate(X,H*.804);c.scale(radius/340,S/500)
+ let radius=Math.min(W*.455,S*1.03)
+ c.save();c.translate(X,H*.815);c.scale(radius/376,S/500)
  c.globalCompositeOperation='lighter'
  for(let j=0;j<4;j++){
  c.beginPath()
  for(let i=0;i<=480;i++){
  let a=i*tau/480,r=313+10*sin(6*a-t)+j*3
  let w=sin(a*8+2*t)+.5*sin(a*13-t*2.5)+.27*sin(a*22+3*t)
- c.lineTo(r*sin(a),cos(a)*38+(21+energy*16)*w*(.35+j*.21))
+ c.lineTo(r*sin(a),cos(a)*38+(9+energy*12)*w*(.35+j*.21))
  }
- c.strokeStyle=j%2?'#ff81cd78':'#a58fff77';c.lineWidth=.75;c.stroke()
+ c.strokeStyle=j%2?'#ff91bd50':'#ffdaad4f';c.lineWidth=.75;c.stroke()
  }
  for(let p of spray){
- let a=p.a+t*.18,r=313+p.r*45+10*sin(6*a-t),z=cos(a)
+ let a=p.a+t*.18,r=313+p.r*114+10*sin(6*a-t),z=cos(a)
  let band=beat?spectrum[3+Math.floor(46*(.5+.49*sin(a*3)))]/255:0
  let wave=sin(a*8+2*t)+.5*sin(a*13-t*2.5)+.27*sin(a*22+3*t)
- let amp=21+energy*16+band*40
- let x=r*sin(a),y=z*38+amp*wave*(.18+p.w*.82)+p.r*9
+ let amp=9+energy*12+band*40
+ let x=r*sin(a),y=z*38+amp*wave*(.18+p.w*.82)+p.r*26
  c.globalAlpha=(.53+.32*z)*(.5+.5*p.d)
- if(p.i%45===0){
- c.save();c.translate(x,y);c.rotate(a+t*.6);stamp(flowers[6*(p.i%6)+4],0,0,9+p.d*12);c.restore()
- }else stamp(dust[p.i%3],x,y,2+p.d*7)
+ if(p.i%89===0){
+ c.save();c.translate(x,y);c.rotate(a+t*.6);stamp(flowers[6*(p.i%6)+4],0,0,5+p.d*9);c.restore()
+ }else stamp(dust[p.i%2],x,y,1+p.d*4)
  }
  c.restore()
 }
 function tree(t){
- wave(t)
- c.save();c.translate(X,Y);c.scale(S/500,(H*.76-Y)/500)
+ let height=H*.795-Y
+ c.save();c.translate(X,Y);c.scale(S/500,height/500)
  let A=cos(angle),B=sin(angle)
+ // Each bough projects its own set of fine side branches into the scene.
+ c.lineWidth=.68
+ for(let p of branches){
+ let z=(p.z*A-p.x*B)/p.r,x=(p.x*A+p.z*B)/p.r
+ let light=.57+.41*z
+ c.globalAlpha=.11+.36*light
+ c.strokeStyle=z>.25?'#ff91c5':'#cc509e'
+ let y=p.y*500
+ c.beginPath();c.moveTo(0,y-38)
+ for(let [u,w,l,b] of p.needles){
+ let v=u/(p.r*500),px=u*x+w*z*.22,py=y-43*(1-v)**2-16*v**6+u*z*.108
+ c.lineTo(px,py)
+ c.lineTo(px+w*z+x*l,py-b);c.lineTo(px,py)
+ c.lineTo(px-w*z*.7+x*b,py+l*.4);c.moveTo(px,py)
+ }
+ c.stroke()
+ c.globalAlpha=.23+.77*light
+ for(let [u,w,l,b] of p.needles){
+ let v=u/(p.r*500),px=u*x+w*z*.22,py=y-43*(1-v)**2-16*v**6+u*z*.108
+ stamp(dust[0],px+w*z+x*l,py-b,2+l*.34)
+ stamp(dust[1],px-w*z*.7+x*b,py+l*.4,1.4+b*.29)
+ if(b>11.36){
+ let flash=(.5+.5*sin(l+t*2))**4
+ stamp(lamp,px,py,(13+flash*18)*light+2)
+ if(flash>.7&&z>.3)sparkle(px,py,4*flash)
+ }
+ }
+ }
+ c.globalAlpha=1
  c.globalCompositeOperation='lighter'
- for(let list of [points,petals,ribbon]){
- c.globalCompositeOperation=list===petals?'source-over':'lighter'
- for(let p of list){
- let z=p.z*A-p.x*B,x=(p.x*A+p.z*B)*500,y=p.y*500+z*53
- let f=Math.max(0,Math.min(1,.47+z/(.06+p.y*.54)))
- let twinkle=.76+.24*sin(t*2.1+p.phase)
- c.globalAlpha=(.1+.76*f)*twinkle*(list===points?.59:list===ribbon?.8:1)
- let d=p.d*(.7+f*.55)
- stamp(p.img,x,y,d)
- if(p.d>18&&f>.55&&twinkle>.98)sparkle(x,y,5)
- if(list===ribbon&&p.d>9&&z>0)stamp(lamp,x,y,d*2)
+ for(let k=0;k<3;k++){
+ c.beginPath()
+ for(let i=0;i<=1100;i++){
+ let h=i/1100,a=h*tau*5.45+angle+.03*k,r=11+247*h+k*3
+ let x=r*sin(a),y=h*484+cos(a)*r*.106+k*2
+ if(cos(a)<-.24)c.moveTo(x,y)
+ else c.lineTo(x,y)
+ if(k===0&&cos(a)>-.18){
+ c.globalAlpha=.43
+ stamp(lamp,x+sin(i*783)*4,y+cos(i*71)*4,2+6*(1+sin(i*196)))
  }
  }
- glow(0,0,92,'#ff8aca59');glow(0,0,45,'#ffafdb88')
- sparkle(0,0,30+3*sin(t*2))
- c.rotate(Math.PI/4);sparkle(0,0,15)
- c.restore()
+ c.globalAlpha=k?.35:.82;c.strokeStyle='#ffc6eb';c.lineWidth=k?.4:1.15;c.stroke()
+ }
+ c.globalCompositeOperation='source-over'
+ for(let p of charms){
+ let a=p.a+angle,z=cos(a)
+ if(z<0)continue
+ let x=sin(a)*p.r*500,y=(p.h+.102*z*p.r)*500
+ c.globalAlpha=Math.min(1,z*3)
+ c.strokeStyle='#ffd9e5b5';c.beginPath();c.moveTo(x,y-19);c.lineTo(x,y);c.stroke()
+ stamp(ornaments[p.type],x,y,13+p.h*9)
+ }
+ c.globalAlpha=1
+ glow(0,0,68,'#ffbd8288')
+ c.save();c.scale(1,.013);glow(0,0,167,'#fff4fedd');c.restore()
+ star(24,true);glow(0,0,20,'#fff9fe');c.restore()
+ wave(t)
 }
-let flakes=Array.from({length:150},(_,i)=>[rand(),rand(),rand(),i%8===0])
-let bursts=[],angle=0,last=0,drag=null
-function burst(x,y,delay=0){
- for(let i=0;i<100;i++){
- let a=tau*i/100,v=(.04+.21*rand())*S
- bursts.push({x,y,vx:cos(a)*v,vy:sin(a)*v,start:performance.now()/1000+delay,i})
- }
- bursts=bursts.slice(-1200)
-}
+let flakes=Array.from({length:82},(_,i)=>[rand(),rand(),rand(),i%12===0])
+let angle=0,last=0,drag=null
 function frame(ms){
  requestAnimationFrame(frame)
  let t=ms/1000,dt=Math.min(.05,t-last)
  if(dt<.016)return
  last=t
- if(!drag)angle+=dt*.28
+ if(!drag)angle+=dt*.237
  c.drawImage(bg,0,0,W,H)
  tree(t)
  for(let [a,b,d,p] of flakes){
  let x=a*W+26*sin(t*.67+a*70),y=((b+t*(.025+d*.08))%1)*(H+50)-25
- c.globalAlpha=.36+d*.6
+ c.globalAlpha=.09+d*.3
  if(p){
  c.save();c.translate(x,y);c.rotate(a*60+t);c.scale(.45+1.1*d,.35+Math.abs(sin(t+b*50)));c.fillStyle='#ffabc8';c.beginPath();c.moveTo(-7,0);c.quadraticCurveTo(1,-8,7,-2);c.lineTo(5,0);c.lineTo(7,2);c.quadraticCurveTo(1,7,-7,0);c.fill();c.restore()
  }else if(d>.96)glow(x,y,9,'#fffaffab')
- else dot(x,y,.4+2*d*d,'#fff9ff')
- }
- bursts=bursts.filter(p=>t-p.start<2)
- for(let p of bursts){
- let u=t-p.start;if(u<0)continue
- let f=1-Math.exp(-2.4*u),x=p.x+p.vx*f,y=p.y+p.vy*f+u*u*S*.065
- c.globalAlpha=(1-u/2)**2
- if(p.i%7===0)stamp(flowers[p.i%36],x,y,S*.044)
- else {stamp(lamp,x,y,23);dot(x,y,1.6,p.i%2?'#ffe7cb':'#ff99c9')}
+ else dot(x,y,.4+1.2*d*d,'#fff9ff')
  }
  c.globalAlpha=1
 }
 function resize(){
  W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio)
- X=W/2;S=Math.min(H*(W/H<.8?.557:.602),W*.94);Y=H*(W/H<.8?.25:.212)
+ X=W/2;S=Math.min(H*.654,W*.84);Y=H*(W/H<.8?.169:.115)
  canvas.width=bg.width=W*D;canvas.height=bg.height=H*D;c.scale(D,D);sky()
 }
+let fade
+addEventListener('pointermove',()=>{
+ document.body.classList.add('active');clearTimeout(fade)
+ fade=setTimeout(()=>document.body.classList.remove('active'),1600)
+})
 resize();addEventListener('resize',resize);requestAnimationFrame(frame)
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,a:angle}}
 canvas.onpointermove=e=>{if(drag)angle=drag.a+(e.clientX-drag.x)*4/S}
-canvas.onpointerup=e=>{if(drag&&Math.abs(drag.x-e.clientX)<5)burst(e.clientX,e.clientY);drag=null}
+canvas.onpointerup=()=>drag=null
 canvas.onpointercancel=()=>drag=null
-let timer,count=0
-const wish=document.querySelector('#wish'),label=wish.querySelector('span')
-wish.onclick=()=>{
- for(let i=0;i<7;i++)burst(W*(i%2?.78:.22)+S*(rand()-.5)*.32,H*(.19+.32*rand()),i*.43)
- label.textContent=['愿你岁岁平安','愿你所盼，皆有回音','愿你常有花开，常有人爱'][count++%3]
- clearTimeout(timer);timer=setTimeout(()=>label.textContent='许个愿',4900)
-}
 const full=document.querySelector('#full'),music=document.querySelector('#music')
 if(!document.fullscreenEnabled)full.hidden=true,full.style.display='none'
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
