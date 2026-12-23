@@ -19,7 +19,7 @@ header:hover,header:focus-within,body.active header{opacity:.93}
 button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
-<canvas aria-label="星光绕出樱花圣诞树，金光扫过化为粉色波浪，左右拖动旋转"></canvas>
+<canvas aria-label="星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
 <header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
@@ -44,20 +44,17 @@ const flowers=Array.from({length:36},(_,i)=>sprite(()=>{
  dot(0,0,4,'#ffda89')
 }))
 const lamp=sprite(()=>{glow(0,0,48,'#ffaada55');glow(0,0,24,'#ff9bd6aa');dot(0,0,9,'#ffefff')})
-const dust=['#ff86c4','#ffdef6','#bbacff','#ffe2f4'].map(v=>sprite(()=>{
- glow(0,0,48,v+'38');dot(0,0,14,v)
-}))
 function stamp(a,x,y,d){c.drawImage(a,x-d/2,y-d/2,d,d)}
 function sky(){
  seed=368;c=bg.getContext('2d');c.setTransform(D,0,0,D,0,0)
- c.fillStyle='#07040d';c.fillRect(0,0,W,H)
- glow(X,H*.45,H*.76,'#66183e52')
- glow(X,H*.55,S*.56,'#ee4c8724')
- c.translate(X,H*.839);c.scale(1,.17);glow(0,0,S*.81,'#de5f932f')
+ c.fillStyle='#040814';c.fillRect(0,0,W,H)
+ glow(X,H*.45,H*.76,'#233f7852')
+ glow(X,H*.55,S*.56,'#6687dd24')
+ c.translate(X,H*.839);c.scale(1,.17);glow(0,0,S*.81,'#82acdc28')
  for(let i=0;i<7600;i++){
  let a=rand()*tau,r=rand()**.68*S*1.04
  c.globalAlpha=rand()*.78*(1-r/(S*1.1))
- c.fillStyle=i%3?'#ffbace':'#ffdaa8'
+ c.fillStyle=i%3?'#bed8ff':'#fff4df'
  c.fillRect(r*sin(a),r*cos(a),rand()*1.6,rand()*8)
  }
  c=ctx
@@ -71,11 +68,17 @@ micro.width=720*density;micro.height=600*density
 const pixels=micro.getContext('2d',{alpha:false})
 const data=pixels.createImageData(micro.width,micro.height)
 const rgba=new Uint32Array(data.data.buffer),flux=new Float32Array(rgba.length)
-const palette=new Uint32Array(1024)
-for(let i=0;i<1024;i++){
+const palettes=Array.from({length:33},(_,k)=>{
+ let mix=k/32,table=new Uint32Array(1024)
+ for(let i=0;i<1024;i++){
  let v=1-Math.exp(-i/210)
- palette[i]=0xff000000|(Math.min(255,i*.95+v*42)<<16)|(Math.min(255,i*.71+v*50)<<8)|Math.min(255,i*1.31)
-}
+ let red=Math.min(255,i*(.87+.56*mix)+v*20)
+ let green=Math.min(255,i*(1-.17*mix)+v*36)
+ let blue=Math.min(255,i*(1.32-.47*mix)+v*38)
+ table[i]=0xff000000|(blue<<16)|(green<<8)|red
+ }
+ return table
+})
 for(let j=1;j<=layers;j++){
  let h=j/layers,n=Math.round((4800+23700*h)*(density/1.6)),a=new Float32Array(n*8)
  for(let i=0;i<n;i++){
@@ -144,13 +147,17 @@ function stardust(t,edge,front){
  }
  }
  }
- for(let i=0;i<rgba.length;i++)rgba[i]=palette[Math.min(1023,flux[i]|0)]
+ for(let row=0;row<micro.height;row++){
+ let tint=ease((front+(row/density-50)/500-1)*4.4)
+ let palette=palettes[Math.round(32*tint)]
+ for(let i=row*stride,end=i+stride;i<end;i++)rgba[i]=palette[Math.min(1023,flux[i]|0)]
+ }
  pixels.putImageData(data,0,0)
  c.globalAlpha=1;c.drawImage(micro,-360,-50,720,600)
  for(let k=0;k<sparks.length;k+=5){
  let x=sparks[k],y=sparks[k+1],f=sparks[k+3],q=sparks[k+4]
  c.globalAlpha=sparks[k+2]*(.18+.82*f)
- stamp(lamp,x,y,2.5+8*f)
+ stamp(front+y/500>1.09?lamp:frost,x,y,2.5+8*f)
  if(q>.999&&f>.7)sparkle(x,y,3.4*f)
  }
  c.globalAlpha=1
@@ -163,7 +170,7 @@ for(let i=0;i<3200;i++)spray.push({a:rand()*tau,w:rand(),r:rand()-.5,d:rand(),i}
 function star(r,gold){
  for(let i=0;i<10;i++){
  let a=tau*i/10,b=a+tau/10,s=i%2?.422:1,q=1.422-s
- poly(i%2?(gold?'#eba351':'#fb9fce'):'#fff6ed',0,0,sin(a)*r*s,-cos(a)*r*s,sin(b)*r*q,-cos(b)*r*q)
+ poly(i%2?(gold?'#eba351':'#aac8e8'):'#fff6ed',0,0,sin(a)*r*s,-cos(a)*r*s,sin(b)*r*q,-cos(b)*r*q)
  c.lineWidth=.55;c.strokeStyle='#fff8ed';c.stroke()
  }
 }
@@ -188,7 +195,7 @@ const ornaments=[0,1,2,3,4].map(i=>sprite(()=>{
  if(i===4)stamp(flowers[5],0,0,61)
 }))
 let analyser,spectrum,energy=0
-function wave(t){
+function wave(t,amount){
  if(beat){
  analyser.getByteFrequencyData(spectrum)
  let peak=0
@@ -198,6 +205,7 @@ function wave(t){
  let radius=Math.min(W*.455,S*1.03)
  c.save();c.translate(X,H*.839);c.scale(radius/376,S/500)
  c.globalCompositeOperation='lighter'
+ c.globalAlpha=amount*.5
  for(let j=0;j<4;j++){
  c.beginPath()
  for(let i=0;i<=480;i++){
@@ -205,7 +213,7 @@ function wave(t){
  let w=sin(a*8+2*t)+.5*sin(a*13-t*2.5)+.27*sin(a*22+3*t)
  c.lineTo(r*sin(a),cos(a)*38+(9+energy*12)*w*(.35+j*.21))
  }
- c.strokeStyle=j%2?'#ff91bd50':'#ffdaad4f';c.lineWidth=.75;c.stroke()
+ c.strokeStyle=j%2?'#a7cffe50':'#ffdaad4f';c.lineWidth=.75;c.stroke()
  }
  for(let p of spray){
  let a=p.a+t*.18,r=313+p.r*114+10*sin(6*a-t),z=cos(a)
@@ -213,16 +221,73 @@ function wave(t){
  let wave=sin(a*8+2*t)+.5*sin(a*13-t*2.5)+.27*sin(a*22+3*t)
  let amp=9+energy*12+band*40
  let x=r*sin(a),y=z*38+amp*wave*(.18+p.w*.82)+p.r*26
- c.globalAlpha=(.53+.32*z)*(.5+.5*p.d)
- if(p.i%89===0){
+ c.globalAlpha=amount*(.43+.26*z)*(.5+.5*p.d)
+ if(p.i%197===0){
  c.save();c.translate(x,y);c.rotate(a+t*.6);stamp(flowers[6*(p.i%6)+4],0,0,5+p.d*9);c.restore()
- }else stamp(dust[p.i%2],x,y,1+p.d*4)
+ }else stamp(frost,x,y,1+p.d*4)
  }
  c.restore()
 }
 const clamp=x=>Math.min(1,Math.max(0,x))
 function ease(x){x=clamp(x);return x*x*(3-2*x)}
 let start
+const frost=sprite(()=>{glow(0,0,48,'#b8d7ff59');glow(0,0,24,'#ddeaffb0');dot(0,0,8,'#ffffff')})
+function flight(s){
+ if(s<3.72){
+ let f=clamp((s-.77)/2.95)
+ return [165*sin(f*Math.PI*1.16),510*f**1.38]
+ }
+ let f=clamp((s-3.72)/3.03),a=f*tau*1.04+3.49
+ return [sin(a)*(224+48*sin(f*Math.PI)),475+cos(a)*55+87*(1-ease(f*5))]
+}
+function opening(age,turn){
+ let blend=ease((age-6.12)/.63)
+ let [x,y]=flight(age)
+ let ex=258*sin(turn+tau*5.45),ey=484+258*cos(turn+tau*5.45)*.106
+ x+=(ex-x)*blend;y+=(ey-y)*blend
+ c.save();c.globalCompositeOperation='lighter'
+ if(age<1.48){
+ c.globalAlpha=1-ease((age-.26)/1.18)
+ for(let i=0;i<spray.length;i++){
+ let p=spray[i],h=Math.sqrt(p.w),r=247*h*(.78+p.r*.41)
+ let k=ease((age-.31+(h-1)*.44)*1.91)
+ stamp(frost,r*sin(p.a)*(1-k)+x*k,482*h*(1-k)+y*k+cos(p.a)*r*.1,2+p.d*6)
+ }
+ }
+ if(age>3.68){
+ for(let i=0;i<7;i++){
+ let f=clamp((age-3.68-i*.18)/2.4)
+ c.globalAlpha=.48*sin(f*Math.PI)
+ c.strokeStyle='#adcaff';c.lineWidth=1.4*(1-f)+.4
+ c.beginPath();c.ellipse(-75,510,f*337,f*39,0,0,tau);c.stroke()
+ }
+ }
+ for(let i=0;i<490;i++){
+ let f=i/490,[a,b]=flight(age-f*.53)
+ c.globalAlpha=(1-f)*.71*(1-blend)
+ stamp(frost,a+sin(i*651)*f*18,b+sin(i*913)*f*29,2+5*spray[i].d)
+ }
+ c.globalAlpha=1;c.translate(x,y)
+ c.scale(1,S/(H*.795-Y))
+ c.save();c.scale(1,.022);glow(0,0,119,'#d3ecff');c.restore()
+ glow(0,0,54,'#91c7ff88');c.rotate(.65*sin(age*4)*(1-blend));star(24,false);sparkle(0,0,14)
+ c.restore()
+}
+const reflection=document.createElement('canvas')
+reflection.width=560;reflection.height=186
+const mirror=reflection.getContext('2d')
+function shimmer(t,age){
+ let width=S*1.35,line=H*.827
+ mirror.clearRect(0,0,560,186)
+ mirror.drawImage(canvas,(X-width/2)*D,(line-H*.25)*D,width*D,H*.25*D,0,0,560,186)
+ c.save();c.globalCompositeOperation='lighter'
+ for(let j=0;j<68;j++){
+ let f=j/68,dx=(sin(j*3+t*1.6)+cos(j*1.2-t*2))*S*(.009+.022*f)
+ c.globalAlpha=.5*(1-f)**2*ease((age-2.85)*2)
+ c.drawImage(reflection,0,183-j*2.66,560,2.8,X-width/2+dx,line+j*.00254*H,width,H*.0026)
+ }
+ c.restore()
+}
 function comet(h,turn,gold,fade=1){
  let a=h*tau*5.45+turn,r=(11+247*h)*ease(h*12)
  let x=r*sin(a),y=h*484+cos(a)*r*.106
@@ -236,7 +301,7 @@ function comet(h,turn,gold,fade=1){
  }
  c.globalAlpha=fade
  }
- glow(0,0,45,gold?'#ffc570cd':'#ffacd8ae')
+ glow(0,0,45,gold?'#ffc570cd':'#a3ccffa6')
  c.scale(1,S/(H*.795-Y))
  c.save();c.scale(1,.013);glow(0,0,112,'#fff9ea');c.restore()
  if(!gold){c.globalAlpha=.76;star(27,false);c.globalAlpha=1}
@@ -245,11 +310,15 @@ function comet(h,turn,gold,fade=1){
 }
 function tree(t){
  let age=t-start
- // After the opening, alternate the two silhouettes without resetting the tree.
- let cycle=Math.max(0,age-13)%26
- let edge=1-clamp(age/9.6)
- let front=Math.max(0,Math.min(1.27,(cycle-2.42)/2.28,(18-cycle)/2.6))
+ let cycle=Math.max(0,age-20.15)%24
+ let edge=1-clamp((age-6.75)/9.32)
+ let front=Math.max(0,Math.min(1.27,(cycle-2.55)/1.99,(16-cycle)/2.4))
  let turn=angle
+ if(age<6.75){
+ c.save();c.translate(X,Y);c.scale(S/500,(H*.795-Y)/500)
+ opening(age,turn);c.restore()
+ shimmer(t,age);wave(t,ease((age-4.3)/2.43));return
+ }
  c.save();c.translate(X,Y);c.scale(S/500,(H*.795-Y)/500)
  c.globalCompositeOperation='lighter'
  stardust(t,edge,front)
@@ -263,32 +332,32 @@ function tree(t){
  else c.lineTo(x,y)
  if(k===0&&cos(a)>-.18){
  c.globalAlpha=.38
- stamp(lamp,x+sin(i*783)*2,y+cos(i*71)*2,1+3*(1+sin(i*196)))
+ stamp(frost,x+sin(i*783)*2,y+cos(i*71)*2,1+3*(1+sin(i*196)))
  }
  }
- c.globalAlpha=k?.35:.82;c.strokeStyle='#ffc6eb';c.lineWidth=k?.42:.82;c.stroke()
+ c.globalAlpha=k?.35:.82;c.strokeStyle='#dbeeff';c.lineWidth=k?.42:.82;c.stroke()
  }
  
  c.globalCompositeOperation='source-over'
  for(let p of charms){
  let a=p.a+angle,z=cos(a)
- if(z<0||p.h<edge)continue
+ if(z<0||p.h<edge||age<13.5)continue
  let morph=ease((front+p.h-1)*4.4)
  let x=sin(a)*p.r*500,y=(p.h+.102*z*p.r)*500
  let azimuth=a-angle*.35
  let waveY=439*p.h+z*p.r*50+(10+23*p.h)*sin(5*azimuth+t*.38+7*.24)
  y+=morph*(waveY-y)
- c.globalAlpha=Math.min(1,z*3)*ease((p.h-edge)*12)
+ c.globalAlpha=Math.min(1,z*3)*ease((p.h-edge)*12)*ease((age-13.5-p.h*2)*.7)
  c.strokeStyle='#ffd9e5b5';c.beginPath();c.moveTo(x,y-19);c.lineTo(x,y);c.stroke()
  c.save();c.translate(x,y);c.scale(1,S/(H*.795-Y));stamp(ornaments[p.type],0,0,p.type===2?38:20+p.h*9);c.restore()
  }
  c.globalAlpha=1
  comet(edge,turn,false)
- if(cycle>0&&cycle<3.84)comet(Math.min(1,cycle/3.38),turn,true,ease(cycle*5)*ease((3.84-cycle)/.5))
+ if(cycle>0&&cycle<3.97)comet(Math.min(1,cycle/3.56),turn,true,ease(cycle*5)*ease((3.97-cycle)/.45))
  c.restore()
- wave(t)
+ shimmer(t,age);wave(t,1)
 }
-let flakes=Array.from({length:82},(_,i)=>[rand(),rand(),rand(),i%12===0])
+let flakes=Array.from({length:42},(_,i)=>[rand(),rand(),rand(),i%23===0])
 let angle=-2.83,last=0,drag=null
 function frame(ms){
  requestAnimationFrame(frame)
@@ -301,7 +370,7 @@ function frame(ms){
  tree(t)
  for(let [a,b,d,p] of flakes){
  let x=a*W+26*sin(t*.67+a*70),y=((b+t*(.025+d*.08))%1)*(H+50)-25
- c.globalAlpha=.09+d*.3
+ c.globalAlpha=.05+d*.17
  if(p){
  c.save();c.translate(x,y);c.rotate(a*60+t);c.scale(.45+1.1*d,.35+Math.abs(sin(t+b*50)));c.fillStyle='#ffabc8';c.beginPath();c.moveTo(-7,0);c.quadraticCurveTo(1,-8,7,-2);c.lineTo(5,0);c.lineTo(7,2);c.quadraticCurveTo(1,7,-7,0);c.fill();c.restore()
  }else if(d>.96)glow(x,y,9,'#fffaffab')
