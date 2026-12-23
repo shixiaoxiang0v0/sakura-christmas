@@ -20,7 +20,7 @@ button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
 <canvas aria-label="细雪飘落，星光掠过涟漪，绕出银白圣诞树，金光扫过化为玫瑰色波浪，左右拖动旋转"></canvas>
-<header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
+<header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放《平安夜》" title="播放《平安夜》" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),bg=document.createElement('canvas')
@@ -435,27 +435,62 @@ const full=document.querySelector('#full'),music=document.querySelector('#music'
 if(!document.fullscreenEnabled)full.hidden=true,full.style.display='none'
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 document.onfullscreenchange=()=>full.setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏')
-let audio,beat,n=0
-function bell(key,volume){
- let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
- o.frequency.value=440*2**((key-69)/12)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+2)
- o.connect(g).connect(analyser);o.start();o.stop(t+2)
-}
-function play(){
- let score=[67,72,72,74,72,71,69,69,69,74,74,76,74,72,71,67,67,76,76,77,76,74,72,69,67,69,74,71,72,0,0,0]
- if(score[n])bell(score[n]+12,.077)
- if(!(n%4))bell([48,53,50,55,52,53,55,48][n/4],.08)
- n=(n+1)%score.length
+let audio,beat=false
+// Silent Night in 6/8. Time is measured in sixteenths.
+function musicBox(ctx){
+ const rate=24000,step=60/48/6
+ const phrase=[[67,3],[69,1],[67,2],[64,6]]
+ const answer=[[69,4],[69,2],[72,3],[71,1],[69,2],...phrase]
+ const melody=[...phrase,...phrase,[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],
+ ...answer,...answer,[74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],
+ [72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12]]
+ const C=[48,55,64],F=[41,53,57],G=[43,55,59]
+ const chords=[C,C,G,C,F,C,F,C,G,C,C,C]
+ const buffer=ctx.createBuffer(1,Math.round(rate*step*12*chords.length),rate)
+ const samples=buffer.getChannelData(0)
+ function note(key,at,length,gain,lead){
+  const start=Math.round(at*step*rate),duration=length*step
+  const w=2*Math.PI*440*2**((key-69)/12)/rate
+  const end=Math.floor(rate*(duration+1.4))
+  for(let i=0;i<end;i++){
+   const t=i/rate,p=w*i
+   const env=Math.min(1,t/(lead?.009:.035))*Math.exp(-t*(lead?1.32:1.7)-Math.max(0,t-duration)*4)
+   const tone=Math.sin(p)+.21*Math.sin(2.002*p)+
+    (lead?.15*Math.exp(-6*t)*Math.sin(4.015*p):.07*Math.sin(3*p))
+   samples[(start+i)%samples.length]+=gain*env*tone
+  }
+ }
+ let at=0
+ for(let [key,length] of melody){
+  note(key+12,at,length,.122,true)
+  at+=length
+ }
+ chords.forEach((chord,bar)=>{
+  for(let i=0;i<6;i++){
+   if(bar===11&&i>2)break
+   const triad=bar===10&&i>=3?G:chord
+   note(triad[[0,1,2,1,2,1][i]],bar*12+i*2,i===0?6:3,i===0?.094:.055,false)
+  }
+ })
+ return buffer
 }
 music.onclick=async()=>{
- audio??=new (window.AudioContext||window.webkitAudioContext)()
- if(!analyser){
- analyser=audio.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.54
- analyser.connect(audio.destination);spectrum=new Uint8Array(analyser.frequencyBinCount)
- }
- if(beat){clearInterval(beat);beat=null;await audio.suspend()}
- else{await audio.resume();play();beat=setInterval(play,355)}
- music.setAttribute('aria-pressed',!!beat);music.setAttribute('aria-label',beat?'暂停音乐':'播放音乐')
+ music.disabled=true
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)()
+  if(beat)await audio.suspend()
+  else await audio.resume()
+  if(!analyser){
+   analyser=audio.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.54
+   spectrum=new Uint8Array(analyser.frequencyBinCount)
+   const source=audio.createBufferSource()
+   source.buffer=musicBox(audio);source.loop=true
+   source.connect(analyser).connect(audio.destination);source.start()
+  }
+  beat=audio.state==='running'
+  music.setAttribute('aria-pressed',beat)
+  music.title=beat?'暂停《平安夜》':'播放《平安夜》'
+  music.setAttribute('aria-label',music.title)
+ }finally{music.disabled=false}
 }
 </script></html>
