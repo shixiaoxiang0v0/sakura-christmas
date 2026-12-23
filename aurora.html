@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>极光湖畔 · Merry Christmas</title>
+<title>星夜湖畔 · Merry Christmas</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b0c22;color:#ffebfe;overflow:hidden;user-select:none;font-family:"Songti SC",SimSun,serif}
@@ -19,7 +19,7 @@ header:hover,header:focus-within,body.active header{opacity:.93}
 button{width:36px;height:36px;border-color:#ffe8fb55}
 @media(max-width:550px){header{top:max(2vh,env(safe-area-inset-top))}nav{gap:7px}}
 </style>
-<canvas aria-label="极光和雪山下的银白圣诞树，湖面映出旋转的星光，左右拖动旋转"></canvas>
+<canvas aria-label="星空下的银白圣诞树，湖面映出旋转的星光，左右拖动旋转"></canvas>
 <header><nav><button id="again" aria-label="重播星光升起" title="重播"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="music" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg></button>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <script>
@@ -44,60 +44,16 @@ const flowers=Array.from({length:36},(_,i)=>sprite(()=>{
  dot(0,0,4,'#ffda89')
 }))
 function stamp(a,x,y,d){c.drawImage(a,x-d/2,y-d/2,d,d)}
-// Draw the distant ridges only when the viewport changes.
-function mountains(){
- const w=Math.min(2300,Math.round(W*D)),h=Math.round(w*H/W*.38)
- const ridge=document.createElement('canvas');ridge.width=w;ridge.height=h
- const ctx=ridge.getContext('2d'),img=ctx.createImageData(w,h),buf=img.data
- const noise=new Float32Array(256*256)
- for(let i=0;i<noise.length;i++)noise[i]=rand()-.5
- function sample(x,y){
- let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j
- let l=(j&255)*256,k=((j+1)&255)*256,p=i&255,q=(i+1)&255
- return (1-b)*(noise[l+p]*(1-a)+noise[l+q]*a)+b*(noise[k+p]*(1-a)+noise[k+q]*a)
- }
- const row=new Float32Array(w),prev=new Float32Array(w)
- for(let z=0;z<310;z++){
- let d=z/310
- for(let x=0;x<w;x++){
- let u=x/w,v=Math.abs(u-.5)*2
- let p=u*(W/H<.8?4.6:9)+z*.0035,b=10+d*2.9
- let a=sample(p,b),s=0,gain=.15
- for(let n=0;n<8;n++){
- let f=sample(p+a*.45,b)
- s+=gain*(.27-Math.abs(f))
- p*=2.08;b*=2.08;gain*=.54
- }
- let peaks=.103+.112*v+.035*cos(30*u+1)+.024*sin(51*u-1.3)+a*.145+s
- let alt=peaks*(1-d*.78)-.145*d*d
- let y=Math.max(0,Math.min(h,Math.floor(h*(1-alt/.38))))
- row[x]=alt*h/.38
- if(z===0)continue
- let dx=row[x]-row[Math.max(0,x-1)],dz=row[x]-prev[x]
- let diffuse=Math.max(0,(.7-dx*.57-dz*.42)/Math.sqrt(1+dx*dx+dz*dz))
- let snow=Math.max(0,Math.min(1,(alt-.078)*6+sample(p*.04,b*.04)*.45))
- let l=(.1+.95*diffuse)*snow*(.78+rand()*.4)
- let haze=Math.max(0,alt)*60
- let end=z===1?h:Math.min(h,Math.max(y+1,h-Math.floor(prev[x])+1))
- for(let v=y;v<end;v++){
- let i=4*(v*w+x)
- buf[i]=5+haze*.7+l*46;buf[i+1]=12+haze+l*72;buf[i+2]=25+haze*1.8+l*113;buf[i+3]=255
- }
- }
- prev.set(row)
- }
- ctx.putImageData(img,0,0);c.drawImage(ridge,0,H*.296,W,H*.38)
-}
 function sky(){
  seed=368;c=bg.getContext('2d');c.setTransform(D,0,0,D,0,0)
- c.fillStyle=gradient(0,H*.68,'#0c1639','#091837','#10224b','#254176')
+ c.fillStyle=gradient(0,H*.68,'#04091a','#091837','#10224b','#162e56')
  c.fillRect(0,0,W,H)
  for(let i=0;i<W*H/620;i++){
  let x=rand()*W,y=rand()*H*.6
  c.globalAlpha=rand()*.8;dot(x,y,.21+rand()**5*1.03,'#d5edff')
  if(i%61===0)stamp(frost,x,y,rand()*13)
  }
- c.globalAlpha=1;mountains()
+ c.globalAlpha=1
  c.fillStyle=gradient(H*.545,H*.13,'#060d1800','#060d18fd');c.fillRect(0,H*.545,W,H*.13)
  c.fillStyle=gradient(H*.674,H*.326,'#1d3050','#101c35','#0d172b','#050a17')
  c.fillRect(0,H*.674,W,H*.326)
@@ -121,30 +77,6 @@ function sky(){
  c.fillStyle='#dcf3ff';c.fillRect(r*sin(a),r*cos(a),rand()*1.4,rand()*7)
  }
  c=ctx
-}
-const curtains=['#29f6ce','#2485ed','#df73ed'].map(color=>{
- let a=document.createElement('canvas');a.width=2;a.height=256
- let g=a.getContext('2d'),v=g.createLinearGradient(0,0,0,256)
- for(let [p,f] of [[0,'00'],[.46,'33'],[.73,'ac'],[.82,'fa'],[.885,'6a'],[1,'00']])v.addColorStop(p,color+f)
- g.fillStyle=v;g.fillRect(0,0,2,256);return a
-})
-const lights=document.createElement('canvas');lights.width=740;lights.height=202
-const curtain=lights.getContext('2d')
-function aurora(t){
- curtain.clearRect(0,0,740,202);curtain.globalCompositeOperation='lighter'
- for(let i=0;i<740;i++){
- let u=i/740-.5,x=u*(W/H<.8?5.3:9.6),tide=t*.135
- let bend=.18-.079*cos(x*1.39+.63*sin(tide))+.027*sin(x*3.4-tide*1.6)+.009*cos(x*7.3+tide)
- let detail=.005*sin(x*13+tide*2)+.003*cos(x*22-tide)+.002*sin(x*51+tide)
- let rays=.83+.044*sin(x*23+tide*3)+.03*cos(x*61+tide)+.02*sin(i*13+tide)
- for(let j=0;j<3;j++){
- let edge=bend+detail+(j===1?-.026+.06*cos(x*2.15+tide):j===2?-.137+.065*sin(x*2.2+tide):0)
- let length=(.32+.042*sin(x*3+tide)+.036*rays)*520
- curtain.globalAlpha=(j===0?.85:j===1?.32:.56)*rays*(.76+.21*cos(x*1.9-tide+j))*(.48+.52*ease(Math.abs(u)*5))
- curtain.drawImage(curtains[j],i,edge*520-length*.82,1,length)
- }
- }
- c.save();c.globalCompositeOperation='lighter';c.drawImage(lights,0,0,W,H*202/520);c.restore()
 }
 const charms=[],spray=[]
 // A point keeps the same azimuth and position along a bough through the morph.
@@ -410,7 +342,7 @@ function frame(ms){
  last=t
  start??=t-18
  if(!drag)angle+=dt*.19
- c.drawImage(bg,0,0,W,H);aurora(t)
+ c.drawImage(bg,0,0,W,H)
  tree(t)
  for(let [a,b,d,p] of flakes){
  let x=a*W+26*sin(t*.67+a*70),y=((b+t*(.025+d*.08))%1)*(H+50)-25
